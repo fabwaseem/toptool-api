@@ -1,0 +1,15 @@
+[providers]
+nodejs = "20"
+
+[phases.install]
+cmds = ["npm ci"]
+
+[phases.build]
+cmds = [
+  "npm run build",
+  "npx prisma migrate deploy"
+]
+
+[start]
+cmd = "npm run start:prod"
+

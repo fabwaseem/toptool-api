@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// Better Auth Required Tables
+// ==========================================
+
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  sessions   Session[]
+  accounts   Account[]
+  favorites  Favorite[]
+  toolUsages ToolUsage[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("verification")
+}
+
+// ==========================================
+// Custom Tables
+// ==========================================
+
+// Category definitions
+model Category {
+  id          String   @id @default(cuid())
+  slug        String   @unique // e.g., "image", "pdf", "text"
+  name        String // e.g., "Image Tools"
+  description String?
+  icon        String? // Icon name
+  gradient    String? // CSS gradient classes
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  tools Tool[]
+
+  @@map("category")
+}
+
+// Tool definitions for reference
+model Tool {
+  id          String   @id @default(cuid())
+  slug        String   @unique // e.g., "image-compressor", "pdf-merger"
+  name        String // e.g., "Image Compressor"
+  description String?
+  icon        String? // Icon name or URL
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  usages     ToolUsage[]
+  favorites  Favorite[]
+  categories Category[]
+  seo        ToolSEO?
+
+  @@map("tool")
+}
+
+// SEO metadata for tools
+model ToolSEO {
+  id          String   @id @default(cuid())
+  toolId      String   @unique
+  title       String   // SEO title
+  description String   // Meta description
+  keywords    String[] // SEO keywords array
+  canonicalPath String // Canonical URL path
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tool Tool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@map("tool_seo")
+}
+
+// Individual tool usage tracking (per user or anonymous)
+model ToolUsage {
+  id        String   @id @default(cuid())
+  toolId    String
+  userId    String? // Null for anonymous users
+  ipAddress String?
+  userAgent String?
+  metadata  Json? // Additional data like file size, processing time, etc.
+  createdAt DateTime @default(now())
+
+  tool Tool  @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([toolId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("tool_usage")
+}
+
+// User favorites/bookmarks
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  toolId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tool Tool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, toolId])
+  @@map("favorite")
+}
