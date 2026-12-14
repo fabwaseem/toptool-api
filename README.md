@@ -1,212 +1,75 @@
 # TopTools API
 
-Backend API for TopTools - A collection of free online tools for images, PDFs, text, and developers.
+NestJS backend for [TopTools](https://github.com/fabwaseem/toptools), a collection of free online tools for images, PDFs, text and developers.
+
+Frontend: [toptools](https://github.com/fabwaseem/toptools)
 
 ## Features
 
-- 🔒 **Security**: Helmet, CORS, Rate Limiting
-- 🔐 **Authentication**: Better Auth with Prisma adapter
-- 📚 **Documentation**: Swagger/OpenAPI at `/docs`
-- ✅ **Validation**: class-validator with DTOs
-- 🚀 **Performance**: Rate limiting (100 req/min)
-- 📄 **PDF Tools**: Password protection and unlocking
-- ⭐ **Favorites**: Bookmark tools for quick access
-- 📊 **Analytics**: Tool usage tracking
+- **Tool catalogue**: categories, tools, popularity and usage tracking, served from PostgreSQL and seeded from the frontend's tool list
+- **Favourites**: signed-in users can bookmark tools
+- **PDF**: compress (single and batch), info, password protect, unlock
+- **Image**: compress (single and batch), info, convert
+- **Audio**: convert (ffmpeg)
+- **Network**: DNS lookup, WHOIS, redirect checker
+- **Storage**: S3 presigned upload and download URLs
+- **Auth**: Better Auth with Prisma adapter, email and password plus optional Google and GitHub OAuth
+- Helmet, CORS allowlist, rate limiting (per second, minute and hour), DTO validation, Swagger docs at `/docs`
 
-## Getting Started
+## Tech stack
 
-### Prerequisites
+NestJS 11, TypeScript, Prisma with PostgreSQL, Better Auth, sharp, pdf-lib, ffmpeg-static, AWS SDK v3.
 
-- Node.js 18+ (LTS recommended)
-- PostgreSQL database
-- npm or yarn
+## Quick start
 
-### Installation
+Requires Node 20+ and PostgreSQL.
 
 ```bash
-# Install dependencies
 npm install
-
-# Generate Prisma client
-npx prisma generate
-
-# Run database migrations
-npx prisma db push
-
-# Start development server
-npm run start:dev
+cp .env.example .env          # set DATABASE_URL and secrets
+npx prisma migrate deploy     # create the schema
+npm run db:seed               # load categories and tools
+npm run start:dev             # http://localhost:3001 (docs at /docs)
 ```
 
-### Environment Variables
+## Environment variables
 
-Create a `.env` file in the api directory:
+See [`.env.example`](.env.example).
 
-```env
-# Server Configuration
-PORT=3001
-NODE_ENV=development
+| Variable | Purpose |
+| --- | --- |
+| `PORT`, `NODE_ENV` | server settings |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `CORS_ORIGIN` | allowed frontend origin |
+| `FRONTEND_URL` | where to redirect after OAuth |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | session secret and public API URL |
+| `AWS_S3_BUCKET_NAME`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | S3 storage (optional) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | OAuth (optional) |
 
-# CORS Configuration
-CORS_ORIGIN=http://localhost:3000
+## Main endpoints
 
-# Database Configuration - PostgreSQL
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/toptools?schema=public"
+All routes are under the `/api` prefix; full list in Swagger.
 
-# Better Auth Configuration
-BETTER_AUTH_SECRET="your-super-secret-key-change-in-production"
-BETTER_AUTH_URL="http://localhost:3001"
+| Area | Routes |
+| --- | --- |
+| Tools | `GET /tools`, `/tools/popular`, `/tools/stats`, `/tools/category/:category`, `/tools/:slug`, `POST /tools/track` |
+| Favourites (auth) | `GET /favorites`, `POST /favorites/:slug`, `DELETE /favorites/:slug`, `POST /favorites/:slug/toggle`, `GET /favorites/:slug/check` |
+| PDF | `POST /pdf/compress`, `/pdf/compress/batch`, `/pdf/info`, `/pdf/protect`, `/pdf/unlock` |
+| Image | `POST /image/compress`, `/image/compress/batch`, `/image/info`, `/image/convert` |
+| Audio | `POST /audio/convert` |
+| Network | `POST /network/dns-lookup`, `/network/whois`, `/network/redirect-checker` |
+| Auth | Better Auth under `/api/auth/*` |
 
-# OAuth Providers (optional)
-GOOGLE_CLIENT_ID=""
-GOOGLE_CLIENT_SECRET=""
-GITHUB_CLIENT_ID=""
-GITHUB_CLIENT_SECRET=""
-```
+## Scripts
 
-## API Endpoints
-
-### Health Check
-
-- `GET /api` - API health status
-
-### Authentication (Better Auth)
-
-- `POST /api/auth/sign-up/email` - Register new user
-- `POST /api/auth/sign-in/email` - Sign in with email/password
-- `POST /api/auth/sign-out` - Sign out
-- `GET /api/auth/get-session` - Get current session
-
-### PDF Tools
-
-- `POST /api/pdf/protect` - Add password protection to PDF
-- `POST /api/pdf/unlock` - Remove password from protected PDF
-
-### Tools & Stats
-
-- `GET /api/tools` - Get all tools
-- `GET /api/tools/stats` - Get global usage stats
-- `GET /api/tools/popular` - Get popular tools
-- `GET /api/tools/category/:category` - Get tools by category
-- `GET /api/tools/:slug` - Get tool by slug
-- `POST /api/tools/track` - Track tool usage
-
-### Favorites (requires authentication)
-
-- `GET /api/favorites` - Get user's favorites
-- `POST /api/favorites/:slug` - Add to favorites
-- `DELETE /api/favorites/:slug` - Remove from favorites
-- `POST /api/favorites/:slug/toggle` - Toggle favorite status
-- `GET /api/favorites/:slug/check` - Check if favorited
-
-## API Documentation
-
-When the server is running, access Swagger documentation at:
-- **Development**: http://localhost:3001/docs
-- **JSON Spec**: http://localhost:3001/docs-json
-
-## Security Features
-
-1. **Helmet**: HTTP security headers
-2. **CORS**: Cross-origin resource sharing configuration
-3. **Rate Limiting**: 
-   - 10 requests/second
-   - 100 requests/minute
-   - 1000 requests/hour
-4. **Input Validation**: Strict DTO validation
-5. **Authentication**: Better Auth with session management
-6. **File Validation**: Only PDF files allowed (max 50MB)
-
-## Database Schema
-
-### Better Auth Tables
-- `user` - User accounts
-- `session` - Active sessions
-- `account` - OAuth accounts
-- `verification` - Email verification tokens
-
-### Custom Tables
-- `tool` - Tool definitions
-- `tool_stats` - Usage statistics per tool
-- `tool_usage` - Individual usage records
-- `favorite` - User favorites/bookmarks
-
-## Development
-
-```bash
-# Development mode with hot-reload
-npm run start:dev
-
-# Production build
-npm run build
-npm run start:prod
-
-# Linting
-npm run lint
-
-# Testing
-npm run test
-
-# Database
-npx prisma studio  # Open Prisma Studio
-npx prisma db push # Push schema changes
-```
+`npm run build`, `npm run start:prod`, `npm test`, `npm run db:studio`, `npm run generate-seed` (rebuild the seed from the frontend's tool list).
 
 ## Deployment
 
-### Railway
-
-This project is configured for deployment on Railway. See [RAILWAY.md](./RAILWAY.md) for detailed deployment instructions.
-
-Quick steps:
-1. Create a Railway project and connect your GitHub repo
-2. Add a PostgreSQL database service
-3. Configure environment variables (see `.env.example`)
-4. Deploy!
-
-Railway will automatically:
-- Install dependencies
-- Build the application
-- Run database migrations
-- Start the server
-
-### Other Platforms
-
-The application can be deployed to any platform that supports Node.js:
-
-1. Set all required environment variables
-2. Run `npm ci && npm run build`
-3. Run `npx prisma generate && npx prisma migrate deploy`
-4. Start with `npm run start:prod`
-
-## Project Structure
-
-```
-src/
-├── main.ts              # Application entry point
-├── app.module.ts        # Root module
-├── app.controller.ts    # Health check endpoint
-├── app.service.ts       # Health check service
-├── auth/
-│   └── auth.ts          # Better Auth configuration
-├── prisma/
-│   ├── prisma.module.ts # Prisma module
-│   └── prisma.service.ts # Prisma service
-├── pdf/
-│   ├── pdf.module.ts    # PDF module
-│   ├── pdf.controller.ts # PDF endpoints
-│   ├── pdf.service.ts   # PDF processing logic
-│   └── dto/
-├── tools/
-│   ├── tools.module.ts  # Tools module
-│   ├── tools.controller.ts # Tools endpoints
-│   ├── tools.service.ts # Tools service
-│   └── dto/
-└── favorites/
-    ├── favorites.module.ts  # Favorites module
-    ├── favorites.controller.ts # Favorites endpoints
-    └── favorites.service.ts # Favorites service
-```
+`railway.json` and `nixpacks.toml` build the app, run `prisma migrate deploy` and start `node dist/main`. Any Node host with PostgreSQL works.
 
 ## License
 
-MIT
+[MIT](LICENSE)
+
+Built by [Waseem Anjum](https://fabwaseem.com).
